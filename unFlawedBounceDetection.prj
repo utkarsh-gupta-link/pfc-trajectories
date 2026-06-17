@@ -6,7 +6,7 @@
         "Update" : 13 ,
         "Revision" : 0 ,
         "Dimension" : 2 ,
-        "DateTime" : "2026-05-16T12:33:31" ,
+        "DateTime" : "2026-06-09T10:58:29" ,
         "Binary" : false ,
         "SixtyFour" : true 
     },
@@ -921,8 +921,8 @@
                                                 "Active" : true ,
                                                 "Enabled" : true ,
                                                 "Ramp" : 0 ,
-                                                "Minimum" : 7.668161320864593e-03 ,
-                                                "Maximum" : 3.119227058538712e+01 ,
+                                                "Minimum" : 1.464317335764658e-03 ,
+                                                "Maximum" : 3.154387220400666e+01 ,
                                                 "Interval" : 2.500000000000000e+00 ,
                                                 "MinAuto" : true ,
                                                 "MaxAuto" : true ,
@@ -1292,7 +1292,7 @@
                                     "Value" : "" ,
                                     "OtherTool" : true ,
                                     "CurrentDataType" : 0 ,
-                                    "OtherType" : 2516815875 ,
+                                    "OtherType" : 0 ,
                                     "AttrComboName" : "ATTRIBUTE" ,
                                     "PropComboName" : "PROPERTY" ,
                                     "MaxLabels" : 1000000 ,
@@ -2065,18 +2065,18 @@
     ],
     "Terminal" : {
         "MoveLists" : true ,
-        "LineLimit" : 51 
+        "LineLimit" : 50 
     },
     "ColorMap" : {
         "EMaps" : [  ]
     },
     "Layout" : {
         "PaneAction" : [ 
-            "IPython Console  " ,
+            "Console" ,
             "Project" ,
-            "Console" 
+            "IPython Console  " 
         ],
-        "State" : "AAAA/wAAAAD9AAAAAQAAAAAAAAYkAAAEW/wCAAAAAvwAAAAdAAAEWwAAAJ8A/////AEAAAAD/AAAAAAAAAKZAAAA+gD////6AAAAAAIAAAAE+wAAAB4AQwBvAG4AcwBvAGwAZQBfAEMAbwBuAHMAbwBsAGUBAAAAAP////8AAACDAP////sAAAAeAFAAcgBvAGoAZQBjAHQAXwBQAHIAbwBqAGUAYwB0AAAAAAD/////AAABGAD////7AAAAMgBTAHQAYQB0AGUAIABSAGUAYwBvAHIAZABfAFMAdABhAHQAZQAgAFIAZQBjAG8AcgBkAQAAAAD/////AAAAAAAAAAD7AAAAJgBFAGQAaQB0AG8AcgBfAGIAbwB1AG4AYwBlAEQAZQB0AGUAYwB0AQAAAAD/////AAAAGQD////7AAAAFgBNAG8AZABlAGwAXwBNAG8AZABlAGwBAAACgQAAA6MAAAAAAAAAAPwAAAKdAAADhwAAAWwA////+gAAAAACAAAAAfsAAAAWAFAAbABvAHQAXwBQAGwAbwB0ADAAMQEAAAAA/////wAAAC0A////+wAAAEYASQBQAHkAdABoAG8AbgAgAEMAbwBuAHMAbwBsAGUAIAAgAF8ASQBQAHkAdABoAG8AbgAgAEMAbwBuAHMAbwBsAGUAIAAgAAAAAAD/////AAAAbQD///8AAAFYAAAEWwAAAAQAAAAEAAAACAAAAAj8AAAAAQAAAAIAAAACAAAAKgBNAGEAaQBuAFcAaQBuAGQAbwB3AE0AZQBuAHUAVABvAG8AbABCAGEAcgEAAAAAAAACHQAAAAAAAAAAAAAALgBNAGEAaQBuAFcAaQBuAGQAbwB3AE0AbwBkAHUAbABlAFQAbwBvAGwAQgBhAHIBAAACHQAAAOoAAAAAAAAAAA==" 
+        "State" : "AAAA/wAAAAD9AAAAAQAAAAAAAAYkAAAEW/wCAAAAAvwAAAAdAAAEWwAAAKIA/////AEAAAAD/AAAAAAAAAOFAAABCAD////6AAAAAwIAAAAE+wAAAB4AQwBvAG4AcwBvAGwAZQBfAEMAbwBuAHMAbwBsAGUBAAAAAP////8AAACGAP////sAAAAeAFAAcgBvAGoAZQBjAHQAXwBQAHIAbwBqAGUAYwB0AAAAAAD/////AAAAawD////7AAAAMgBTAHQAYQB0AGUAIABSAGUAYwBvAHIAZABfAFMAdABhAHQAZQAgAFIAZQBjAG8AcgBkAQAAAAD/////AAAAAAAAAAD7AAAAJgBFAGQAaQB0AG8AcgBfAGIAbwB1AG4AYwBlAEQAZQB0AGUAYwB0AQAAAAD/////AAAAGQD////7AAAAFgBNAG8AZABlAGwAXwBNAG8AZABlAGwBAAACgQAAA6MAAAAAAAAAAPwAAAOJAAACmwAAAWwA////+gAAAAACAAAAAfsAAAAWAFAAbABvAHQAXwBQAGwAbwB0ADAAMQEAAAAA/////wAAADAA////+wAAAEYASQBQAHkAdABoAG8AbgAgAEMAbwBuAHMAbwBsAGUAIAAgAF8ASQBQAHkAdABoAG8AbgAgAEMAbwBuAHMAbwBsAGUAIAAgAAAAAAD/////AAAAbQD///8AAAFYAAAEWwAAAAQAAAAEAAAACAAAAAj8AAAAAQAAAAIAAAACAAAAKgBNAGEAaQBuAFcAaQBuAGQAbwB3AE0AZQBuAHUAVABvAG8AbABCAGEAcgEAAAAAAAACHQAAAAAAAAAAAAAALgBNAGEAaQBuAFcAaQBuAGQAbwB3AE0AbwBkAHUAbABlAFQAbwBvAGwAQgBhAHIBAAACHQAAAOoAAAAAAAAAAA==" 
     },
     "CPVisible" : true ,
     "PaneContents" : { }

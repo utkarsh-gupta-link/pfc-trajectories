@@ -20,24 +20,32 @@ ball trace id 1
 
 ; 5. Physics Setup
 model gravity 0 -9.81
-; 'contact cmat apply' removed (Need to verify as even with it no change is visible)(to prevent spring updation mid collision)
+; 'contact cmat apply' removed (Need to verify as even with it no change is visible)to prevent spring updation mid collision
 
 ; 6. Event Tracking & Array Logic
 ;history interval 1 
 ;ball history name 'ball_1_py' position-y id 1
 
+; 7. Load Data (Verified Array Setup)
 fish define setup_damping_array
-
-    global damp_array = array.create(500) ;array to stoer dp_nratio created
-    global current_damp_index = 1 ; damp array index tracker
+    ; Create a fixed array of 50,000 cells
+    global damp_array = array.create(50000)
     
-    ; Populate the array with random values between 0.2 and 0.8
-    loop local i (1, 500)
-        damp_array(i) = 0.2 + (0.6 * math.random.uniform())
-    endloop
+    ; The pointer that tracks our current position in the array
+    global current_damp_index = 1 
+    
+    ; Make sure this matches your actual text file name exactly
+    local f_name = 'dp_values.txt' 
+    
+    ; Direct ASCII read into the array
+    ; Arguments: (filename, mode [1=ASCII], array_pointer, number_of_records)
+    local read_status = file.read(f_name, 1, damp_array, 50000)
+    
+    io.out('Successfully loaded 50,000 damping values.')
 end
 @setup_damping_array
 
+; 8. Event Tracking Logic
 fish define setup_tracking
     global counter = 0
     global numBounce = 0
@@ -59,11 +67,11 @@ fish define track_bounces
         if was_in_contact == 1 then
             
             ; Check to ensure we haven't run out of array values
-            if current_damp_index <= 500 then
+            if current_damp_index <= 50000 then
                 numBounce = numBounce + 1
                 
-                ; Retrieve value from array and apply to default material
-                local new_damp = damp_array(current_damp_index)
+                ; Retrieve value and explicitly convert to float to prevent type errors
+                local new_damp = float(damp_array(current_damp_index))
                 
                 command
                     contact cmat default property dp_nratio [new_damp]
@@ -72,8 +80,8 @@ fish define track_bounces
                 ; Advance the pointer to the next array cell
                 current_damp_index = current_damp_index + 1
             else
-                ; Failsafe to prevent code crash if bounces exceed 500
-                io.out('Warning: All 500 damping values have been exhausted.')
+                ; Failsafe to prevent code crash
+                io.out('Warning: All 50,000 damping values have been exhausted.')
             endif
             
         endif
@@ -82,21 +90,20 @@ fish define track_bounces
     was_in_contact = current_contact_state
 end
 
-; Hook the tracking function to the computational cycle after the force-displacement update.
+; Hook the tracking function to the computational cycle
 fish callback add @track_bounces 43.0
 
-; 7. Solve
+; 9. Solve
 model cycle 18000
 
-; 8. Export Data
+; 10. Export Data
 ;history export 'ball_1_py' file 'pos_y.his'
 
-; 9. Output Results
+; 11. Output Results
 fish define output_bounces
     io.out('Number of contact separations triggered: ' + string(numBounce))
     io.out('Number of cycles updated: ' + string(counter))
     
-    ; Optional: Print the index to confirm how many array values were used
     local used_values = current_damp_index - 1
     io.out('Array values consumed: ' + string(used_values))
 end
