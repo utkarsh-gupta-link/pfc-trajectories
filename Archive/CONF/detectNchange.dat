@@ -1,0 +1,79 @@
+model new
+model title 'numBounces'
+model domain extent 0 150.0
+
+; --- 1. Material Properties ---
+contact cmat default model linear property kn 1.0e10 fric 0.6 dp_nratio 0.332
+
+; --- 2. Geometry Setup ---
+wall generate box 0.0 138.0 one-wall
+model random 10002
+geometry import 'benches.dxf'
+wall import from-geometry 'benches'
+
+; --- 3. Ball Creation ---
+ball create id 1 radius 0.5 pos 121 100
+ball attribute density 2631.0
+
+; --- 4. Visual Trace ---
+ball trace id 1
+
+; --- 5. Physics Setup ---
+model gravity 0 -9.81
+contact cmat apply
+model step timestep max 1.0e-4
+
+; --- 6. Event Tracking Logic ---
+history interval 10
+ball history name 'change_ball_1_py' position-y id 1
+
+; --- 7. Velocity Reversal Detection & Property Modification ---
+fish define execute_and_track
+    local b = ball.find(1)
+    local prevVx = 0.0
+    local prevVy = 0.0
+    local bounce_flag = 0
+    local total_cycles = 5400
+    local current_cycle = 0
+
+    loop while current_cycle < total_cycles
+        command
+            model step 1
+        endcommand
+        
+        current_cycle = current_cycle + 1
+        local currVx = ball.vel.x(b)
+        local currVy = ball.vel.y(b)
+        
+        local bounce_detected = 0
+        
+        ; Y-axis reversal (falling to rising)
+        if prevVy < 0.0 then
+            if currVy > 0.0 then
+                bounce_detected = 1
+            endif
+        endif
+        
+        ; X-axis reversal (direction shift)
+        if prevVx * currVx < 0.0 then
+            bounce_detected = 1
+        endif
+        
+        if bounce_detected == 1 then
+            if bounce_flag == 0 then
+                bounce_flag = 1
+                command
+                    contact cmat default property dp_nratio 0.001
+                    contact cmat apply
+                endcommand
+            endif
+        endif
+        
+        prevVx = currVx
+        prevVy = currVy
+    endloop
+end
+@execute_and_track
+
+; --- 8. Export Data ---
+history export 'change_ball_1_py' file 'ball_1.his'

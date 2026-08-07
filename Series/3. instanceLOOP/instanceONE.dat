@@ -1,0 +1,148 @@
+model new
+model title 'uFBD.prj'
+model domain extent 0 150.0
+
+; 1. setup basic properties and timestep
+contact cmat default model linear property kn 1.0e9 fric 0.6
+
+; 2. setting up geometry
+wall generate box 0.0 138.0 one-wall
+model random 12345
+geometry import 'benches.dxf' 
+wall import from-geometry 'benches' skip-errors
+
+; 3. gravity initialised
+model gravity 0 -9.81
+
+; 4. load the files into arrays
+fish define setup_arrays
+
+    global damp_array = array.create(600000)
+    global rad_array  = array.create(30000)
+    global velo_array = array.create(30000)
+    
+    ; index trackers for each array 
+    global current_damp_index = 1
+    global current_rad_index  = 1
+    global current_velo_index = 1
+    
+    ;Direct ASCII file reading into FISH arrays
+    local status_damp = file.read('dp_values.txt', 1, damp_array, 600000)
+    local status_rad  = file.read('radii.txt', 1, rad_array, 30000)
+    local status_velo = file.read('iniVelo.txt', 1, velo_array, 30000)
+    
+    io.out('Data files (dp_values, radii, iniVelo) successfully loaded into memory arrays.')
+end
+@setup_arrays
+
+; 5. creation of the instance for this simulation
+fish define setup_instance
+    ; get values for current instance from arrays based on indices
+    local r          = float(rad_array(current_rad_index))
+    local v_x        = float(velo_array(current_velo_index))
+    local initial_dp = float(damp_array(current_damp_index))
+    
+    ; progress the indices for unique values
+    current_rad_index  = current_rad_index + 1
+    current_velo_index = current_velo_index + 1
+    current_damp_index = current_damp_index + 1
+    
+    command
+        ; creating the ball with the selected values
+        ball create id 1 radius [r] pos 19 107
+        ball attribute density 2631.0 velocity-x [v_x]
+        
+        ; setting the first dp_nratio value
+        contact cmat default property dp_nratio [initial_dp]
+    end_command
+    
+    io.out('--- Instance Initialized ---')
+    io.out('Assigned Radius: ' + string(r) + ' (Rad Index used: ' + string(current_rad_index - 1) + ')')
+    io.out('Assigned Initial Velo-X: ' + string(v_x) + ' (Velo Index used: ' + string(current_velo_index - 1) + ')')
+    io.out('Assigned Initial dp_nratio: ' + string(initial_dp) + ' (Damp Index used: ' + string(current_damp_index - 1) + ')')
+end
+@setup_instance
+
+; 6. Visual Trace
+ball trace id 1
+
+; 6.5 History Tracking
+history interval 10 
+ball history id 1 position-x id 1
+ball history id 2 position-y id 1
+ball history id 3 velocity-x id 1
+ball history id 4 velocity-y id 1
+ball history id 5 spin id 1
+
+
+; 7. Event Tracking & Dynamic Damping Mechanics
+fish define setup_tracking
+    global counter = 0
+    global numBounce = 0
+    global was_in_contact = 0
+end
+@setup_tracking
+
+fish define track_bounces
+    counter = counter + 1
+    local b = ball.find(1)
+    local current_contact_state = 0
+    
+    if ball.contactnum(b) > 0 then
+        current_contact_state = 1
+    endif
+    
+    ; damping update is triggered on contact separation
+    if current_contact_state == 0 then
+        if was_in_contact == 1 then
+            
+            if current_damp_index <= 600000 then
+                numBounce = numBounce + 1
+                
+                ; use the next damping ratio in the sequence
+                local new_damp = float(damp_array(current_damp_index))
+                
+                command
+                    contact cmat default property dp_nratio [new_damp]
+                end_command
+                
+                io.out('Bounce ' + string(numBounce) + ' triggered. Applied dp_nratio: ' + string(new_damp) + ' (Damp Index used: ' + string(current_damp_index) + ')')
+                
+                ; progreess the damping array index for unique value
+                current_damp_index = current_damp_index + 1
+            else
+                io.out('Warning: All 600,000 damping values have been exhausted.')
+            endif
+            
+        endif
+    endif
+    
+    was_in_contact = current_contact_state
+end
+
+; Register tracking function to callback execution cycle
+fish callback add @track_bounces 43.0   
+
+; 8. Solve Simulation
+model cycle 18000
+
+; 9. Output Instance Summary
+fish define output_bounces
+    io.out('--- Run Summary ---')
+    io.out('Total Bounces (Contact Separations): ' + string(numBounce))
+    io.out('Total Cycles Evaluated: ' + string(counter))
+    io.out('Next Available Radius Index: ' + string(current_rad_index))
+    io.out('Next Available Velo Index: ' + string(current_velo_index))
+    io.out('Next Available Damping Index: ' + string(current_damp_index))
+    io.out('Total Damping Values Consumed (Initial + Bounces): ' + string(numBounce + 1))
+end
+@output_bounces
+
+; 10. Export Histories to a subfolder
+program system 'if not exist historyData mkdir historyData' ; Creates the folder in your current directory
+history export 1 file 'historyData/position-x.txt'
+history export 2 file 'historyData/position-y.txt'
+history export 3 file 'historyData/velocity-x.txt'
+history export 4 file 'historyData/velocity-y.txt'
+history export 5 file 'historyData/spin.txt'
+

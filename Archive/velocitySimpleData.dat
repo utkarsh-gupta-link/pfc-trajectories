@@ -1,0 +1,33 @@
+model new
+model title 'dataNGraphs'
+model domain extent 0 150.0
+
+
+contact cmat default model linear property kn 1.0e9 fric 0.1 dp_nratio 0.164
+
+
+wall generate box 0.0 138.0 one-wall
+model random 10001
+geometry import 'benches.dxf'
+wall import from-geometry 'benches' skip-errors
+
+
+; --- 3. Ball Creation ---
+ball create id 1 radius 0.5 pos 27 87.0
+ball attribute density 2631.0
+
+
+; --- 4. VISUAL TRACE COMMAND ---
+ball trace id 1
+
+
+; --- 5. Physics Setup ---
+model gravity 0 -9.81
+contact cmat apply
+model cycle 9000
+
+
+; --- 6. Data Recording ---
+history interval 10
+ball history name 'ball_1_py' position-y id 1
+ball history name 'ball_1_px' position-x id 1

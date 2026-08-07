@@ -1,0 +1,36 @@
+model new
+model title 'Calibration_Target_0.3_Clump'
+model domain extent 0 150.0
+
+contact cmat default model linear property kn 1.0e9 fric 0.6 dp_nratio 0.332
+
+wall generate box 0.0 138.0 one-wall
+model random 10001
+geometry import 'benches.dxf' 
+wall import from-geometry 'benches' skip-errors
+
+clump template create name 'rock' pebbles 1 radius 0.5 x 0.0 y 0.0
+
+clump create id 1 template 'rock' pos 21 102.0
+clump attribute density 2631.0
+
+clump trace id 1
+
+model gravity 0 -9.81
+
+contact cmat default model linear property kn 1.0e9 fric 0.6 dp_nratio 0.332
+
+contact cmat apply
+
+;history interval 1 
+;clump history name 'clump_1_px' position-x id 1
+;clump history name 'clump_1_py' position-y id 1
+;clump history name 'clump_1_vx' velocity-x id 1
+;clump history name 'clump_1_vy' velocity-y id 1
+
+model cycle 4000
+
+;history export 'clump_1_px' file 'pos_x.his'
+;history export 'clump_1_py' file 'pos_y.his'
+;history export 'clump_1_vx' file 'velo_x.his'
+;history export 'clump_1_vy' file 'velo_y.his'

@@ -1,0 +1,76 @@
+model new
+model title 'Calibration_Target_0.3'
+model domain extent 0 150.0
+
+; --- 1. Material Properties ---
+; Target e = 0.3 -> dp_nratio 0.36 (Initial Estimate)
+; kn 1.0e9 for stable rigid contact
+; fric 0.6 for standard rock friction
+contact cmat default model linear property kn 1.0e9 fric 0.6 dp_nratio 0.332
+
+; --- 2. Geometry Setup ---
+wall generate box 0.0 138.0 one-wall
+model random 10002
+geometry import 'benches.dxf' 
+wall import from-geometry 'benches' skip-errors
+
+
+; --- 3. Ball Creation ---
+; Start position for calibration drop
+ball create id 1 radius 0.5 pos 121 100
+
+ball attribute density 2631.0
+
+; --- 4. Visual Trace ---
+ball trace id 1
+;ball trace id 2
+
+; --- 5. Physics Setup ---
+model gravity 0 -9.81
+
+contact cmat apply
+
+
+; --- 6. Data Recording ---
+history interval 1 
+ball history name 'ball_1_px' position-x id 1
+ball history name 'ball_1_py' position-y id 1
+ball history name 'ball_1_vx' velocity-x id 1
+ball history name 'ball_1_vy' velocity-y id 1
+; --- 7. Solve ---
+
+
+def abc
+    y_f = 100.0
+    whilestepping
+        bp = ball.find(1)
+        ht_drop = 100.0
+        temp = ball.pos.y(bp)
+        if  ball.vel.y(bp) > 0
+        k1 = ht_drop-temp
+            if  k1 < y_f
+                y_f = k1
+            endif
+        endif
+        
+end
+@abc
+
+def utk
+    reb_ht = ht_drop - (y_f + 3.715667)
+    ini_ht = ht_drop - 3.715667
+    if reb_ht > 0
+        ;rati = reb_ht / ini_ht
+        ;cor = math.sqrt(rati)
+    endif
+end
+@utk
+
+
+model cycle 6000
+
+; --- 8. Export Data ---
+history export 'ball_1_px' file 'pos_x.his'
+history export 'ball_1_py' file 'pos_y.his'
+history export 'ball_1_vx' file 'velo_x.his'
+history export 'ball_1_vy' file 'velo_y.his'

@@ -1,0 +1,42 @@
+model new
+model title 'ballsInABox'
+model domain extent 0 150.0
+contact cmat default model linear property kn 1.0e8 fric 0.65 dp_nratio 0.332
+
+wall generate box 0.0 138.0 one-wall
+model random 10001
+
+ball create id 1 radius 0.5 pos 12 100
+ball attribute density 2631.0
+
+ball trace id 1
+
+model gravity 0.0 -9.81
+contact cmat apply
+
+history interval 1
+ball history name 'ball_1_py' position-y id 1
+
+
+def abc
+    y_f = 100.0
+    whilestepping
+    bp = ball.find(1)
+    ht_drop = 100.0
+    temp = ball.pos.y(bp)
+    if  ball.vel.y(bp) > 0
+    k1 = ht_drop-temp
+        if  k1 < y_f
+            y_f = k1
+        endif
+    endif
+    reb_ht = ht_drop - y_f
+    ini_ht = ht_drop
+    rati = ini_ht / reb_ht
+
+end
+@abc
+
+
+model cycle 8000
+history export 'ball_1_py' file 'caseB-ball1-py.his'

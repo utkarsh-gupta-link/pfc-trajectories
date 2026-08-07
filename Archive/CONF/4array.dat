@@ -1,0 +1,77 @@
+model new
+model title 'numBounces'
+model domain extent 0 150.0
+
+; --- 1. Material Properties ---
+contact cmat default model linear property kn 1.0e9 fric 0.6 dp_nratio 0.332
+
+; --- 2. Geometry Setup ---
+wall generate box 0.0 138.0 one-wall
+model random 21540
+geometry import 'benches.dxf' 
+wall import from-geometry 'benches' skip-errors
+
+; --- 3. Ball Creation ---
+ball create id 1 radius 0.5 pos 19 107
+ball attribute density 2631.0
+
+; --- 4. Visual Trace ---
+ball trace id 1
+
+; --- 5. Physics Setup ---
+model gravity 0 -9.81
+contact cmat apply
+
+; --- 6. Event Tracking Logic ---
+;history interval 1 
+;ball history name 'ball_1_py' position-y id 1
+
+fish define setup_tracking
+    global counter = 0;
+    global numBounce = 0
+    global was_in_contact = 0
+    global rand_damp = 0.0
+end
+@setup_tracking
+
+fish define track_bounces
+    counter = counter  + 1
+    local b = ball.find(1)
+    local current_contact_state = 0
+    
+    if ball.contactnum(b) > 0 then
+        current_contact_state = 1
+    endif
+    
+    if current_contact_state == 1 then
+        if was_in_contact == 0 then
+            numBounce = numBounce + 1
+            
+            rand_damp = 0.2 + (0.6 * math.random.uniform())
+            
+            command
+                contact cmat default property dp_nratio [rand_damp]
+                contact cmat apply
+            end_command
+        endif
+    endif
+    
+    was_in_contact = current_contact_state
+end
+; Hook the tracking function to the computational cycle after the force-displacement update.
+fish callback add @track_bounces 43.0
+
+; --- 7. Solve ---
+model cycle 16000
+; --- 8. Export Data ---
+;history export 'ball_1_py' file 'pos_y.his'
+
+
+; --- 8. Output Results ---
+fish define output_bounces
+    io.out('Number of proper bounces: ' + string(numBounce))
+     io.out('Number of cycles updated: ' + string(counter))
+end
+@output_bounces
+
+

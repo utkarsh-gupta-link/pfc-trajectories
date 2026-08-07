@@ -1,0 +1,150 @@
+model new
+model title 'massCheck.prj'
+model domain extent 0 150.0
+
+; 1. Setup basic properties and timestep
+contact cmat default model linear property kn 1.0e9 fric 0.6
+
+; 2. Setting up geometry
+wall generate box 0.0 138.0 one-wall
+model random 10000
+geometry import 'benches.dxf' 
+wall import from-geometry 'benches' skip-errors
+
+; 3. Gravity initialised
+model gravity 0 -9.81
+
+; 4. Load the files into arrays
+fish define setup_arrays
+    global damp_array = array.create(600000)
+    global dens_array  = array.create(30000)
+    global velo_array = array.create(30000)
+    
+    ; Index trackers for each array 
+    global current_damp_index = 1
+    global current_dens_index  = 1
+    global current_velo_index = 1
+    
+    ; Direct ASCII file reading into FISH arrays
+    local status_damp = file.read('dp_values.txt', 1, damp_array, 600000)
+    local status_dens  = file.read('density.txt', 1, dens_array, 30000)
+    local status_velo = file.read('iniVelo.txt', 1, velo_array, 30000)
+    
+    io.out('Data files successfully loaded into memory arrays.')
+end
+@setup_arrays
+
+; 5. Setup Tracking Globals and Callback
+fish define setup_tracking
+    global counter = 0
+    global numBounce = 0
+    global was_in_contact = 0
+end
+@setup_tracking
+
+fish define track_bounces
+    counter = counter + 1
+    local b = ball.find(1)
+    
+    ; Safety check: ensure ball exists before checking contacts
+    if b # null then
+        local current_contact_state = 0
+        
+        if ball.contactnum(b) > 0 then
+            current_contact_state = 1
+        endif
+        
+        ; Damping update is triggered on contact separation
+        if current_contact_state == 0 then
+            if was_in_contact == 1 then
+                
+                if current_damp_index <= 600000 then
+                    numBounce = numBounce + 1
+                    
+                    ; Use the next damping ratio in the sequence
+                    local new_damp = float(damp_array(current_damp_index))
+                    
+                    command
+                        contact cmat default property dp_nratio [new_damp]
+                    end_command
+                    
+                    current_damp_index = current_damp_index + 1
+                else
+                    io.out('Warning: All 600,000 damping values have been exhausted.')
+                endif
+                
+            endif
+        endif
+        
+        was_in_contact = current_contact_state
+    endif
+end
+
+; Register tracking function to callback execution cycle
+fish callback add @track_bounces 43.0
+
+; 6. running a loop for multiple simulations 
+fish define run_stochastic_simulations
+    local total_runs = 3
+    
+    loop run_id (1, total_runs)
+        
+        ; --- A. Clean up previous run ---
+        command
+            history delete ;delete all data related to history
+        end_command
+        
+        local old_ball = ball.find([run_id])
+        if old_ball # null then
+            ball.delete(old_ball)
+        endif
+        
+        ; --- B. Reset tracking variables for this instance ---
+        counter = 0
+        numBounce = 0
+        was_in_contact = 0
+        
+        ; --- C. Setup Instance parameters ---
+        local dens         = float(dens_array(current_dens_index))
+        local v_x        = float(velo_array(current_velo_index))
+        local initial_dp = float(damp_array(current_damp_index))
+        
+        current_dens_index  = current_dens_index + 1
+        current_velo_index = current_velo_index + 1
+        current_damp_index = current_damp_index + 1
+        
+        ; --- D. Create new ball and assign properties ---
+        command
+    ball create id [run_id] radius 0.4 pos 19 107
+    ball attribute density [dens] velocity-x [v_x]
+    contact cmat default property dp_nratio [initial_dp]
+    
+    ball trace id [run_id]
+end_command
+        
+        ; --- E. Solve the model ---
+        command
+            model cycle 12000
+        end_command
+        
+        ; --- F. Output Run Summary ---
+        local b = ball.find(1)
+        
+        io.out('--- Run Summary ---')
+        io.out('--- Completed Run ' + string(run_id) + ' of ' + string(total_runs) + ' ---')
+        io.out('Trace ID created: ' + string(run_id))
+        if b # null then
+            io.out('Ball Density: ' + string(dens) + ' kg/m^3')
+            io.out('Ball Mass: ' + string(ball.mass(b)) + ' kg')
+        endif
+        io.out('Total Bounces (Contact Separations): ' + string(numBounce))
+        io.out('Total Cycles Evaluated: ' + string(counter))
+        io.out('Next Available Density Index: ' + string(current_dens_index))
+        io.out('Next Available Velo Index: ' + string(current_velo_index))
+        io.out('Next Available Damping Index: ' + string(current_damp_index))
+        io.out('Total Damping Values Consumed (Initial + Bounces): ' + string(numBounce + 1))
+    end_loop
+end
+
+; Execute the batch simulations
+@run_stochastic_simulations
