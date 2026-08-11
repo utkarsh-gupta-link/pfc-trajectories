@@ -3,7 +3,7 @@ model title 'finalSimulation1.0.prj'
 model domain extent 0 150.0
 
 ; 1. Setup basic properties and timestep
-contact cmat default model linear property kn 1.0e9 fric 0.4045
+contact cmat default model linear property kn 1.0e9 fric 0.02
 
 ; 2. Setting up geometry
 wall generate box 0.0 138.0 one-wall
@@ -99,9 +99,9 @@ end
 
 ; 7. running a loop for multiple simulations 
 fish define run_stochastic_simulations
-    local total_runs = 3333
+    local total_runs = 10
     
-    loop run_id (2413, total_runs)
+    loop run_id (1, total_runs)
         
         ; --- A. Clean up previous run ---
         command
@@ -145,7 +145,7 @@ fish define run_stochastic_simulations
         
         ; --- E. Solve the model ---
         command
-            model solve fish-halt @check_x_limit cycle 18000
+            model solve fish-halt @check_x_limit cycle 21000
         end_command
         
         ; --- F. Export data with unique filenames ---
