@@ -21,9 +21,9 @@ fish define setup_arrays
     global velo_array = array.create(30000)
     
     ; Index trackers for each array 
-    global current_damp_index = 28369
-    global current_dens_index  = 2413
-    global current_velo_index = 2413
+    global current_damp_index = 1
+    global current_dens_index  = 1
+    global current_velo_index = 1
     
     ; Direct ASCII file reading into FISH arrays
     local status_damp = file.read('dp_values.txt', 1, damp_array, 600000)
