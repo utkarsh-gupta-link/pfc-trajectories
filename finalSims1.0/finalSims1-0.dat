@@ -3,7 +3,7 @@ model title 'finalSimulation1.0.prj'
 model domain extent 0 150.0
 
 ; 1. Setup basic properties and timestep
-contact cmat default model linear property kn 1.0e9 fric 0.02
+contact cmat default model linear property kn 1.0e9 fric 0.4045
 
 ; 2. Setting up geometry
 wall generate box 0.0 138.0 one-wall
@@ -21,9 +21,9 @@ fish define setup_arrays
     global velo_array = array.create(30000)
     
     ; Index trackers for each array 
-    global current_damp_index = 1
-    global current_dens_index  = 1
-    global current_velo_index = 1
+    global current_damp_index = 30630
+    global current_dens_index  = 2501
+    global current_velo_index = 2501
     
     ; Direct ASCII file reading into FISH arrays
     local status_damp = file.read('dp_values.txt', 1, damp_array, 600000)
@@ -99,9 +99,9 @@ end
 
 ; 7. running a loop for multiple simulations 
 fish define run_stochastic_simulations
-    local total_runs = 10
+    local total_runs = 3000
     
-    loop run_id (1, total_runs)
+    loop run_id (2501, total_runs)
         
         ; --- A. Clean up previous run ---
         command

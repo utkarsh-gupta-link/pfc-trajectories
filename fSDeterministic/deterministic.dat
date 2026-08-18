@@ -1,0 +1,105 @@
+model new
+model title 'Deterministic.prj'
+model domain extent 0 150.0
+
+; 1. Setup basic properties and default contact model
+contact cmat default model linear property kn 1.0e9 fric 0.4045
+
+; 2. Setting up geometry
+wall generate box 0.0 138.0 one-wall
+model random 10000
+geometry import 'benches.dxf' 
+wall import from-geometry 'benches' skip-errors
+
+; 3. Initialise gravity
+model gravity 0 -9.81
+
+; 4. Define Single Simulation Initial Parameters
+fish define setup_parameters
+    global single_density   = 870.7526   ; Set your ball density here (kg/m^3)
+    global single_velo_x    = 0.1      ; Set your initial x-velocity here (m/s)
+    global single_dp_nratio = 0.4665      ; Set your initial normal damping ratio here
+end
+@setup_parameters
+
+; 5. Setup Tracking Globals and Callback
+fish define setup_tracking
+    global counter = 0
+    global numBounce = 0
+    global was_in_contact = 0
+end
+@setup_tracking
+
+fish define track_bounces
+    counter = counter + 1
+    local b = ball.find(1)
+    
+    ; Safety check: ensure ball exists before checking contacts
+    if b # null then
+        local current_contact_state = 0
+        
+        if ball.contactnum(b) > 0 then
+            current_contact_state = 1
+        endif
+        
+        ; Detect contact separation (bounce)
+        if current_contact_state == 0 then
+            if was_in_contact == 1 then
+                numBounce = numBounce + 1
+            endif
+        endif
+        
+        was_in_contact = current_contact_state
+    endif
+end
+
+; Register tracking function to callback execution cycle
+fish callback add @track_bounces 43.0
+
+
+; 6. Single Run Execution
+fish define run_single_simulation
+    ; --- A. Create output directory ---
+    command
+        program system 'if not exist deterministic mkdir deterministic'
+        history delete
+    end_command
+
+    ; --- B. Create new ball and assign initial properties ---
+    command
+        ball create id 1 radius 0.25 pos 18.5 107
+        ball attribute density [single_density] velocity-x [single_velo_x]
+        contact cmat default property dp_nratio [single_dp_nratio]
+        
+        ball trace id 1
+        
+        history interval 5
+        ball history id 1 position-x id 1
+        ball history id 2 position-y id 1
+        ball history id 3 velocity-x id 1
+        ball history id 4 velocity-y id 1
+        ball history id 5 spin id 1
+    end_command
+    
+    ; --- C. Solve the model ---
+    command
+        model solve cycle 22550
+    end_command
+    
+    ; --- D. Export history data ---
+    command
+        history export 1 file 'deterministic/pos-x.txt'
+        history export 2 file 'deterministic/pos-y.txt'
+        history export 3 file 'deterministic/v-x.txt'
+        history export 4 file 'deterministic/v-y.txt'
+        history export 5 file 'deterministic/spin.txt'
+    end_command
+    
+    ; --- E. Print Summary to Output ---
+    io.out('--- Single Run Summary ---')
+    io.out('Total Bounces (Contact Separations): ' + string(numBounce))
+    io.out('Total Cycles Evaluated: ' + string(counter))
+end
+
+; Execute the single simulation
+@run_single_simulation
